@@ -491,3 +491,12 @@ a.xs:hover{background:var(--ink);color:var(--bg)}a.xs:hover b{color:var(--bg)}a.
 .blo{background:var(--blue)}
 .bv{font-family:"DM Mono",monospace;font-weight:500;font-size:12px;white-space:nowrap;text-align:right}
 @media (max-width:560px){.brow{grid-template-columns:96px 1fr;}.bv{grid-column:1/3;text-align:left}}
+
+/* figures (hosted infographics) */
+.fig{margin:0 0 18px;border:1px solid var(--ink);background:var(--bg)}
+.fig img{display:block;width:100%;height:auto}
+.fig figcaption{font-size:13px;line-height:1.45;padding:10px 12px;border-top:1px solid var(--ink);max-width:90ch}
+.fig h3{margin:0;padding:10px 12px;font-size:15px}
+.fig.hl{border:3px solid #c9a24a;box-shadow:0 0 0 1px var(--ink)}
+.fig.hl .fig-k{background:#c9a24a;color:#111;font:800 12px/1 inherit;letter-spacing:.08em;text-transform:uppercase;padding:8px 12px}
+.hero-fig{margin:0;border-left:0;border-right:0}
