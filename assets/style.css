@@ -500,3 +500,9 @@ a.xs:hover{background:var(--ink);color:var(--bg)}a.xs:hover b{color:var(--bg)}a.
 .fig.hl{border:3px solid #c9a24a;box-shadow:0 0 0 1px var(--ink)}
 .fig.hl .fig-k{background:#c9a24a;color:#111;font:800 12px/1 inherit;letter-spacing:.08em;text-transform:uppercase;padding:8px 12px}
 .hero-fig{margin:0;border-left:0;border-right:0}
+
+/* tabs between the companies of a multi-company room (BSE, NSE, MCX) */
+.roomtabs{display:flex;gap:0;border-bottom:2px solid var(--ink,#111);margin:0 0 8px;padding:0 var(--gut,16px);overflow-x:auto}
+.roomtabs a{font:600 13px/1 var(--mono,ui-monospace,monospace);letter-spacing:.06em;padding:12px 18px;color:inherit;text-decoration:none;border:2px solid transparent;border-bottom:0;margin-bottom:-2px;white-space:nowrap}
+.roomtabs a:hover{background:rgba(0,0,0,.05)}
+.roomtabs a.on{border-color:var(--ink,#111);background:var(--bg)}
