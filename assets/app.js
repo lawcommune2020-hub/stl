@@ -291,30 +291,44 @@
     $$(".tablewrap").forEach(function (t, i) { t.hidden = i > 0; });
   }
 
-  /* Live CMP: cmp.json (written every few minutes in market hours from Upstox) replaces the build-time close once it carries a newer trade */
+  /* Live CMP: cmp.json (written every ~10 minutes in market hours from Upstox) replaces the build-time close once it carries a newer trade.
+     The page re-reads it every 60 seconds while it is open and says so if the feed itself has stopped during market hours. */
   (function () {
     var m = $(".mkt[data-sym]"); if (!m) return;
     var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-    var x = new XMLHttpRequest();
-    x.open("GET", ROOT + "cmp.json?t=" + Math.floor(Date.now() / 60000));
-    x.onload = function () {
-      var j; try { j = JSON.parse(x.responseText); } catch (e) { return; }
-      var q = j.q && j.q[m.dataset.sym]; if (!q || !(q.ltp > 0) || q.date <= m.dataset.last) return;
-      var base = +m.dataset.close, p = q.ltp, d = (p / base - 1) * 100, up = d >= 0;
-      var lo = Math.min(+m.dataset.lo, p), hi = Math.max(+m.dataset.hi, p);
-      var set = function (s, t) { $$(s).forEach(function (n) { n.textContent = t; }); };
-      var when = +q.date.slice(8) + " " + MON[+q.date.slice(5, 7) - 1] + ", " + q.at + " IST";
-      set(".mkt .pxl", "CMP · last traded, " + when);
-      set(".mkt .pxv", cmpf(p));
-      var c = $(".mkt .pxc");
-      if (c) { var tail = (c.textContent.split(" on the day")[1] || "").replace(/^[\s·]*$/, ""); c.className = "pxc " + (up ? "pos" : "neg"); c.textContent = (up ? "▲ " : "▼ ") + Math.abs(d).toFixed(1) + "% on the day" + tail; }
-      set(".mkt .mcv", "₹" + inr(p * +m.dataset.shares / 1e7) + " cr");
-      set(".mkt .rglo", cmpf(lo)); set(".mkt .rghi", cmpf(hi));
-      var r = $(".mkt .rgi"); if (r) r.style.left = (hi === lo ? 0 : (p - lo) / (hi - lo) * 100).toFixed(0) + "%";
-      var k = $(".kpi b"); if (k) k.textContent = "₹" + inr(p * +m.dataset.shares / 1e7);
-      var vb = $(".mkt .vlv"); if (vb && q.volume) { vb.textContent = (q.volume / 1e6).toFixed(1) + " M"; vb.previousElementSibling.textContent = "Volume so far"; }
-      set(".cmpv", cmpf(p)); set(".pxasof", when);
-    };
-    x.send();
+    var set = function (s, t) { $$(s).forEach(function (n) { n.textContent = t; }); };
+    function marketOpenIST() {
+      var t = new Date(Date.now() + 330 * 60000 + new Date().getTimezoneOffset() * 60000), dow = t.getDay(), mins = t.getHours() * 60 + t.getMinutes();
+      return dow > 0 && dow < 6 && mins >= 9 * 60 + 20 && mins <= 15 * 60 + 35;
+    }
+    function tick() {
+      var x = new XMLHttpRequest();
+      x.open("GET", ROOT + "cmp.json?t=" + Math.floor(Date.now() / 30000));
+      x.onload = function () {
+        var j; try { j = JSON.parse(x.responseText); } catch (e) { return; }
+        var q = j.q && j.q[m.dataset.sym]; if (!q || !(q.ltp > 0) || q.date < m.dataset.last) return;
+        var base = +m.dataset.close, p = q.ltp, d = (p / base - 1) * 100, up = d >= 0;
+        var lo = Math.min(+m.dataset.lo, p), hi = Math.max(+m.dataset.hi, p);
+        var when = +q.date.slice(8) + " " + MON[+q.date.slice(5, 7) - 1] + ", " + q.at + " IST";
+        var late = "";
+        if (marketOpenIST() && j.asof) {            /* the feed stamps asof on every run; if that is old, the feed has stopped */
+          var age = (Date.now() - Date.parse(j.asof.replace(" ", "T") + ":00+05:30")) / 60000;
+          if (age > 30) late = " · feed delayed " + Math.round(age) + " min";
+        }
+        set(".mkt .pxl", "CMP · last traded, " + when + late);
+        set(".mkt .pxv", cmpf(p));
+        var c = $(".mkt .pxc");
+        if (c) { var tail = (c.textContent.split(" on the day")[1] || "").replace(/^[\s·]*$/, ""); c.className = "pxc " + (up ? "pos" : "neg"); c.textContent = (up ? "▲ " : "▼ ") + Math.abs(d).toFixed(1) + "% on the day" + tail; }
+        set(".mkt .mcv", "₹" + inr(p * +m.dataset.shares / 1e7) + " cr");
+        set(".mkt .rglo", cmpf(lo)); set(".mkt .rghi", cmpf(hi));
+        var r = $(".mkt .rgi"); if (r) r.style.left = (hi === lo ? 0 : (p - lo) / (hi - lo) * 100).toFixed(0) + "%";
+        var k = $(".kpi b"); if (k) k.textContent = "₹" + inr(p * +m.dataset.shares / 1e7);
+        var vb = $(".mkt .vlv"); if (vb && q.volume) { vb.textContent = (q.volume / 1e6).toFixed(1) + " M"; vb.previousElementSibling.textContent = "Volume so far"; }
+        set(".cmpv", cmpf(p)); set(".pxasof", when);
+      };
+      x.send();
+    }
+    tick();
+    setInterval(function () { if (!document.hidden) tick(); }, 60000);
   })();
 })();
