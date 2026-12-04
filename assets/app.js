@@ -301,32 +301,48 @@
       var t = new Date(Date.now() + 330 * 60000 + new Date().getTimezoneOffset() * 60000), dow = t.getDay(), mins = t.getHours() * 60 + t.getMinutes();
       return dow > 0 && dow < 6 && mins >= 9 * 60 + 20 && mins <= 15 * 60 + 35;
     }
-    function tick() {
+    var CENTRAL = "https://lawcommune2020-hub.github.io/cmp-feed/cmp.json";
+    function get(url, cb) {
       var x = new XMLHttpRequest();
-      x.open("GET", ROOT + "cmp.json?t=" + Math.floor(Date.now() / 30000));
-      x.onload = function () {
-        var j; try { j = JSON.parse(x.responseText); } catch (e) { return; }
-        var q = j.q && j.q[m.dataset.sym]; if (!q || !(q.ltp > 0) || q.date < m.dataset.last) return;
-        var base = +m.dataset.close, p = q.ltp, d = (p / base - 1) * 100, up = d >= 0;
-        var lo = Math.min(+m.dataset.lo, p), hi = Math.max(+m.dataset.hi, p);
-        var when = +q.date.slice(8) + " " + MON[+q.date.slice(5, 7) - 1] + ", " + q.at + " IST";
-        var late = "";
-        if (marketOpenIST() && j.asof) {            /* the feed stamps asof on every run; if that is old, the feed has stopped */
-          var age = (Date.now() - Date.parse(j.asof.replace(" ", "T") + ":00+05:30")) / 60000;
-          if (age > 30) late = " · feed delayed " + Math.round(age) + " min";
-        }
-        set(".mkt .pxl", "CMP · last traded, " + when + late);
-        set(".mkt .pxv", cmpf(p));
-        var c = $(".mkt .pxc");
-        if (c) { var tail = (c.textContent.split(" on the day")[1] || "").replace(/^[\s·]*$/, ""); c.className = "pxc " + (up ? "pos" : "neg"); c.textContent = (up ? "▲ " : "▼ ") + Math.abs(d).toFixed(1) + "% on the day" + tail; }
-        set(".mkt .mcv", "₹" + inr(p * +m.dataset.shares / 1e7) + " cr");
-        set(".mkt .rglo", cmpf(lo)); set(".mkt .rghi", cmpf(hi));
-        var r = $(".mkt .rgi"); if (r) r.style.left = (hi === lo ? 0 : (p - lo) / (hi - lo) * 100).toFixed(0) + "%";
-        var k = $(".kpi b"); if (k) k.textContent = "₹" + inr(p * +m.dataset.shares / 1e7);
-        var vb = $(".mkt .vlv"); if (vb && q.volume) { vb.textContent = (q.volume / 1e6).toFixed(1) + " M"; vb.previousElementSibling.textContent = "Volume so far"; }
-        set(".cmpv", cmpf(p)); set(".pxasof", when);
-      };
+      x.open("GET", url + "?t=" + Math.floor(Date.now() / 30000));
+      x.onload = function () { var j = null; try { j = JSON.parse(x.responseText); } catch (e) {} cb(j); };
+      x.onerror = function () { cb(null); };
       x.send();
+    }
+    /* two feeds: this room's own cmp.json (written from the owner's Mac) and the central one (written by a scheduled GitHub Action, so it keeps
+       running when the Mac sleeps). The page uses whichever has the newer stamp for this company. */
+    function tick() {
+      var got = [], n = 0;
+      function done(j) {
+        got.push(j);
+        if (++n < 2) return;
+        var best = null;
+        got.forEach(function (g) { if (g && g.q && g.q[m.dataset.sym] && g.q[m.dataset.sym].ltp > 0 && (!best || (g.asof || "") > (best.asof || ""))) best = g; });
+        if (best) show(best);
+      }
+      get(ROOT + "cmp.json", done);
+      get(CENTRAL, done);
+    }
+    function show(j) {
+      var q = j.q[m.dataset.sym]; if (q.date < m.dataset.last) return;
+      var base = +m.dataset.close, p = q.ltp, d = (p / base - 1) * 100, up = d >= 0;
+      var lo = Math.min(+m.dataset.lo, p), hi = Math.max(+m.dataset.hi, p);
+      var when = +q.date.slice(8) + " " + MON[+q.date.slice(5, 7) - 1] + ", " + q.at + " IST";
+      var late = "";
+      if (marketOpenIST() && j.asof) {            /* the feed stamps asof on every run; if that is old, the feed has stopped */
+        var age = (Date.now() - Date.parse(j.asof.replace(" ", "T") + ":00+05:30")) / 60000;
+        if (age > 30) late = " · feed delayed " + Math.round(age) + " min";
+      }
+      set(".mkt .pxl", "CMP · last traded, " + when + late);
+      set(".mkt .pxv", cmpf(p));
+      var c = $(".mkt .pxc");
+      if (c) { var tail = (c.textContent.split(" on the day")[1] || "").replace(/^[\s·]*$/, ""); c.className = "pxc " + (up ? "pos" : "neg"); c.textContent = (up ? "▲ " : "▼ ") + Math.abs(d).toFixed(1) + "% on the day" + tail; }
+      set(".mkt .mcv", "₹" + inr(p * +m.dataset.shares / 1e7) + " cr");
+      set(".mkt .rglo", cmpf(lo)); set(".mkt .rghi", cmpf(hi));
+      var r = $(".mkt .rgi"); if (r) r.style.left = (hi === lo ? 0 : (p - lo) / (hi - lo) * 100).toFixed(0) + "%";
+      var k = $(".kpi b"); if (k) k.textContent = "₹" + inr(p * +m.dataset.shares / 1e7);
+      var vb = $(".mkt .vlv"); if (vb && q.volume) { vb.textContent = (q.volume / 1e6).toFixed(1) + " M"; vb.previousElementSibling.textContent = "Volume so far"; }
+      set(".cmpv", cmpf(p)); set(".pxasof", when);
     }
     tick();
     setInterval(function () { if (!document.hidden) tick(); }, 60000);
