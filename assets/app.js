@@ -341,7 +341,7 @@
       set(".mkt .rglo", cmpf(lo)); set(".mkt .rghi", cmpf(hi));
       var r = $(".mkt .rgi"); if (r) r.style.left = (hi === lo ? 0 : (p - lo) / (hi - lo) * 100).toFixed(0) + "%";
       var k = $(".kpi b"); if (k) k.textContent = "₹" + inr(p * +m.dataset.shares / 1e7);
-      var vb = $(".mkt .vlv"); if (vb && q.volume) { vb.textContent = (q.volume / 1e6).toFixed(1) + " M"; vb.previousElementSibling.textContent = "Volume so far"; }
+      var vb = $(".mkt .vlv"); if (vb && q.volume) { vb.textContent = q.volume >= 1e5 ? (q.volume / 1e6).toFixed(1) + " M" : Math.round(q.volume / 1e3) + "K"; vb.previousElementSibling.textContent = "Volume so far"; }
       set(".cmpv", cmpf(p)); set(".pxasof", when);
     }
     tick();
